@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cloud Cost Estimator — Babysitter ↔ Parent App</title>
+<style>
+  :root {
+    --bg: #f5f6fa;
+    --card: #ffffff;
+    --ink: #1a1f2e;
+    --muted: #6b7280;
+    --accent: #5b6cff;
+    --accent-2: #8b5cf6;
+    --good: #10b981;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --border: #e5e7eb;
+    --row: #fafbff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  header h1 {
+    margin: 0 0 6px;
+    font-size: 28px;
+    letter-spacing: -0.02em;
+  }
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .disclaimer-top {
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    color: #9a3412;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+  .personal-note {
+    background: linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%);
+    border: 1px solid #ddd6fe;
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 18px;
+    font-size: 14px;
+    color: #312e81;
+    line-height: 1.6;
+    position: relative;
+  }
+  .personal-note .from {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #6d28d9;
+    margin-bottom: 8px;
+  }
+  .personal-note p {
+    margin: 0 0 10px;
+  }
+  .personal-note p:last-child {
+    margin-bottom: 0;
+  }
+  .personal-note .sig {
+    margin-top: 10px;
+    font-weight: 600;
+    color: #4c1d95;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+  }
+  .card h2 {
+    margin: 0 0 16px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .field {
+    margin-bottom: 18px;
+  }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-weight: 500;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  .field label .value {
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .field .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    background: linear-gradient(to right, var(--accent), var(--accent-2));
+    border-radius: 999px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    background: white;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+    transition: transform 0.1s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.1); }
+  input[type="range"]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    background: white;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .row input[type="range"] { flex: 1; }
+  .row input[type="number"] {
+    width: 110px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .row input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(91, 108, 255, 0.15);
+  }
+  .estimate {
+    text-align: center;
+    padding: 24px 0 8px;
+  }
+  .estimate .label {
+    font-size: 13px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+  }
+  .estimate .range {
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-variant-numeric: tabular-nums;
+  }
+  .estimate .annual {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .tier {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .tier-mvp     { background: #ecfdf5; color: #047857; }
+  .tier-early   { background: #eff6ff; color: #1d4ed8; }
+  .tier-scaling { background: #fef3c7; color: #92400e; }
+  .tier-scale   { background: #fce7f3; color: #9d174d; }
+  .breakdown {
+    margin-top: 22px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+  .breakdown h3 {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0 0 10px;
+    font-weight: 600;
+  }
+  .line {
+    display: grid;
+    grid-template-columns: 24px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--row);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  .line .icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+  .line .name { color: var(--ink); }
+  .line .name small {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: normal;
+  }
+  .line .cost {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .scale-context {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: #f0f4ff;
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    font-size: 13px;
+    color: #1e3a8a;
+  }
+  footer {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  footer .disclaimer {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    text-align: left;
+    margin-bottom: 14px;
+  }
+  footer .disclaimer strong { color: var(--ink); }
+  @media (max-width: 480px) {
+    .row { flex-direction: column; align-items: stretch; }
+    .row input[type="number"] { width: 100%; }
+    .estimate .range { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Cloud Cost Estimator</h1>
+      <p>Rough monthly AWS cost for a babysitter ↔ parent app</p>
+    </header>
+
+    <div class="personal-note">
+      <span class="from">A quick note</span>
+      <p>I put this together because the cloud-cost side of building an app often comes up late, and I figured it'd be more useful to see the rough shape of it up front.</p>
+      <p>Play with the sliders to picture your launch, year one, and a "we hit it big" scenario. The point isn't a precise number — it's getting a feel for how the bill scales with the user base, so nothing comes as a surprise later.</p>
+      <p>However things shake out, I hope it's helpful as you think through what's next.</p>
+      <div class="sig">— Udit</div>
+    </div>
+
+    <div class="disclaimer-top">
+      ⚠️ <strong>For demonstration only.</strong> Real costs depend on your feature set, traffic patterns, region, and architecture choices. Treat the numbers below as ballpark, not a quote.
+    </div>
+
+    <div class="card">
+      <h2>Inputs</h2>
+
+      <div class="field">
+        <label>Students / nannies <span class="value" id="vStudents">500</span></label>
+        <div class="row">
+          <input type="range" id="rStudents" min="0" max="100000" step="50" value="500" />
+          <input type="number" id="nStudents" min="0" value="500" />
+        </div>
+        <div class="hint">Sitters who have signed up on the platform.</div>
+      </div>
+
+      <div class="field">
+        <label>Parents <span class="value" id="vParents">500</span></label>
+        <div class="row">
+          <input type="range" id="rParents" min="0" max="100000" step="50" value="500" />
+          <input type="number" id="nParents" min="0" value="500" />
+        </div>
+        <div class="hint">Parents looking for sitters.</div>
+      </div>
+
+      <div class="field">
+        <label>Active job postings / month <span class="value" id="vJobs">100</span></label>
+        <div class="row">
+          <input type="range" id="rJobs" min="0" max="20000" step="10" value="100" />
+          <input type="number" id="nJobs" min="0" value="100" />
+        </div>
+        <div class="hint">New babysitting jobs posted each month.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="estimate">
+        <div class="label">Estimated monthly AWS cost</div>
+        <div class="range" id="costRange">$0 – $0</div>
+        <div class="annual" id="costAnnual">≈ $0 / year</div>
+        <div class="tier tier-mvp" id="tier">MVP</div>
+      </div>
+
+      <div class="breakdown">
+        <h3>What you're paying for</h3>
+        <div class="line"><span class="icon">🖥️</span><div class="name">Compute <small>app servers / Lambda</small></div><span class="cost" id="cCompute">$0</span></div>
+        <div class="line"><span class="icon">🗄️</span><div class="name">Database <small>user data, messages, bookings</small></div><span class="cost" id="cDb">$0</span></div>
+        <div class="line"><span class="icon">📦</span><div class="name">Storage <small>profile photos, ID docs (S3)</small></div><span class="cost" id="cStorage">$0</span></div>
+        <div class="line"><span class="icon">🌐</span><div class="name">Bandwidth & CDN <small>serving images & app traffic</small></div><span class="cost" id="cBandwidth">$0</span></div>
+        <div class="line"><span class="icon">🔐</span><div class="name">Auth <small>Cognito user logins</small></div><span class="cost" id="cAuth">$0</span></div>
+        <div class="line"><span class="icon">🔔</span><div class="name">Notifications <small>push, email, SMS alerts</small></div><span class="cost" id="cNotif">$0</span></div>
+        <div class="line"><span class="icon">🔍</span><div class="name">Search <small>find sitters by location / criteria</small></div><span class="cost" id="cSearch">$0</span></div>
+      </div>
+
+      <div class="scale-context" id="scaleContext">
+        At this scale, the app fits comfortably on a small AWS setup.
+      </div>
+    </div>
+
+    <footer>
+      <div class="disclaimer">
+        <strong>How this estimate is built.</strong> The model assumes a typical mobile/web app: roughly 60% of registered users are monthly-active, average usage includes browsing, messaging, photo uploads, and notifications. Costs scale with active users and job-posting activity, plus a small fixed baseline. Auth costs kick in above ~50,000 monthly active users. The shown range reflects the realistic spread between a lean and a less-optimized implementation.<br><br>
+        <strong>What this does NOT include:</strong> background-check vendors, payment processing fees (Stripe etc.), SMS gateway costs at high volume, third-party SDKs, engineering salaries, or app store fees.<br><br>
+        <strong>Bottom line:</strong> use this to get a feel for whether the cloud bill is hundreds, thousands, or tens of thousands per month — not as a budget commitment.
+      </div>
+      Built as a sharing aid · no data leaves your browser · open-source on GitHub
+    </footer>
+  </div>
+
+<script>
+  // --- cost model ---------------------------------------------------------
+  // Assumptions baked in (kept simple on purpose):
+  //   MAU = 60% of (students + parents)
+  //   per-MAU monthly cost is split across services
+  //   per-job-posting monthly cost covers search + match notifications
+  //   small fixed baseline for the smallest viable AWS setup
+  //   range = expected * [0.6, 1.5]
+  function estimate(students, parents, jobs) {
+    const totalUsers = students + parents;
+    const mau = Math.round(totalUsers * 0.6);
+
+    // per-MAU rates (USD / MAU / month), tuned to AWS list pricing ballpark
+    const r = {
+      compute:   0.06,
+      db:        0.04,
+      storage:   0.02,
+      bandwidth: 0.07,
+      notif:     0.02,
+      search:    0.01,
+    };
+
+    // per-job-posting rates
+    const j = {
+      search: 0.10,
+      notif:  0.10,
+    };
+
+    // baseline fixed cost (smallest production-ish stack)
+    const base = {
+      compute:   15,
+      db:        12,
+      storage:    3,
+      bandwidth:  2,
+      notif:      3,
+      search:     5,
+      auth:       0,
+    };
+
+    // Cognito: first 50K MAU free, then ~$0.0055 per MAU
+    const cognitoMau = Math.max(0, mau - 50000);
+    const authCost = cognitoMau * 0.0055;
+
+    const compute   = base.compute   + mau * r.compute;
+    const db        = base.db        + mau * r.db;
+    const storage   = base.storage   + mau * r.storage;
+    const bandwidth = base.bandwidth + mau * r.bandwidth + jobs * 0.02;
+    const notif     = base.notif     + mau * r.notif    + jobs * j.notif;
+    const search    = base.search    + mau * r.search   + jobs * j.search;
+    const auth      = base.auth      + authCost;
+
+    const expected = compute + db + storage + bandwidth + notif + search + auth;
+    const low      = expected * 0.6;
+    const high     = expected * 1.5;
+
+    return {
+      mau,
+      expected, low, high,
+      breakdown: { compute, db, storage, bandwidth, notif, search, auth },
+    };
+  }
+
+  function tierFor(totalUsers) {
+    if (totalUsers < 1000)    return { name: "MVP",          cls: "tier-mvp",
+      ctx: "At this scale you're in MVP territory — most of AWS's free-tier credits cover it. The cloud bill is rarely a real concern yet." };
+    if (totalUsers < 10000)   return { name: "Early Growth", cls: "tier-early",
+      ctx: "Early growth. You're past the free tier and starting to pay for real infrastructure, but costs stay modest and predictable." };
+    if (totalUsers < 100000)  return { name: "Scaling",      cls: "tier-scaling",
+      ctx: "Scaling stage. The cloud bill becomes a real line item. Worth optimizing storage, caching, and reserved compute capacity now." };
+    return { name: "At Scale", cls: "tier-scale",
+      ctx: "At scale. Infrastructure cost matters as much as engineering time. Reserved instances, CDN tuning, and architectural choices have major financial impact." };
+  }
+
+  // --- format helpers -----------------------------------------------------
+  function fmtMoney(n) {
+    if (n < 10)   return "$" + n.toFixed(2);
+    if (n < 1000) return "$" + Math.round(n);
+    if (n < 10000) return "$" + (n / 1000).toFixed(1) + "K";
+    return "$" + Math.round(n / 1000) + "K";
+  }
+  function fmtNum(n) {
+    return n.toLocaleString("en-US");
+  }
+
+  // --- wiring -------------------------------------------------------------
+  const els = {
+    rStudents: document.getElementById("rStudents"),
+    nStudents: document.getElementById("nStudents"),
+    vStudents: document.getElementById("vStudents"),
+    rParents:  document.getElementById("rParents"),
+    nParents:  document.getElementById("nParents"),
+    vParents:  document.getElementById("vParents"),
+    rJobs:     document.getElementById("rJobs"),
+    nJobs:     document.getElementById("nJobs"),
+    vJobs:     document.getElementById("vJobs"),
+    costRange:    document.getElementById("costRange"),
+    costAnnual:   document.getElementById("costAnnual"),
+    tier:         document.getElementById("tier"),
+    scaleContext: document.getElementById("scaleContext"),
+    cCompute:   document.getElementById("cCompute"),
+    cDb:        document.getElementById("cDb"),
+    cStorage:   document.getElementById("cStorage"),
+    cBandwidth: document.getElementById("cBandwidth"),
+    cAuth:      document.getElementById("cAuth"),
+    cNotif:     document.getElementById("cNotif"),
+    cSearch:    document.getElementById("cSearch"),
+  };
+
+  function syncPair(rangeEl, numberEl, displayEl) {
+    rangeEl.addEventListener("input", () => {
+      numberEl.value = rangeEl.value;
+      displayEl.textContent = fmtNum(parseInt(rangeEl.value, 10));
+      recompute();
+    });
+    numberEl.addEventListener("input", () => {
+      let v = parseInt(numberEl.value, 10);
+      if (isNaN(v) || v < 0) v = 0;
+      rangeEl.value = Math.min(v, parseInt(rangeEl.max, 10));
+      displayEl.textContent = fmtNum(v);
+      recompute();
+    });
+  }
+
+  syncPair(els.rStudents, els.nStudents, els.vStudents);
+  syncPair(els.rParents,  els.nParents,  els.vParents);
+  syncPair(els.rJobs,     els.nJobs,     els.vJobs);
+
+  function recompute() {
+    const students = parseInt(els.nStudents.value, 10) || 0;
+    const parents  = parseInt(els.nParents.value,  10) || 0;
+    const jobs     = parseInt(els.nJobs.value,     10) || 0;
+
+    const r = estimate(students, parents, jobs);
+
+    els.costRange.textContent  = fmtMoney(r.low) + " – " + fmtMoney(r.high);
+    els.costAnnual.textContent = "≈ " + fmtMoney(r.expected * 12) + " / year (expected)";
+
+    els.cCompute.textContent   = fmtMoney(r.breakdown.compute);
+    els.cDb.textContent        = fmtMoney(r.breakdown.db);
+    els.cStorage.textContent   = fmtMoney(r.breakdown.storage);
+    els.cBandwidth.textContent = fmtMoney(r.breakdown.bandwidth);
+    els.cAuth.textContent      = fmtMoney(r.breakdown.auth);
+    els.cNotif.textContent     = fmtMoney(r.breakdown.notif);
+    els.cSearch.textContent    = fmtMoney(r.breakdown.search);
+
+    const t = tierFor(students + parents);
+    els.tier.textContent = t.name;
+    els.tier.className = "tier " + t.cls;
+    els.scaleContext.textContent = t.ctx;
+  }
+
+  recompute();
+</script>
+</body>
+</html>
